@@ -2,6 +2,8 @@
 
 A dark, minimal Windows desktop dashboard with a clock, tasks, weather, Gmail (optional), projects, a focus timer, notes, quick links, a finance hub and a music player.
 
+![Dashboard preview](docs/preview.png)
+
 ## Install (for users)
 
 1. Download **DesktopDashboard-Setup.exe** from the [Releases](../../releases) page.
