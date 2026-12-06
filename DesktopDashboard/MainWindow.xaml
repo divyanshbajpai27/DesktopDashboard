@@ -1,0 +1,1709 @@
+<Window x:Class="DesktopDashboard.MainWindow"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DesktopDashboard"
+        WindowStyle="None"
+        Background="#000000"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="False"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="ClearType"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        Foreground="#FAFAFA"
+        ResizeMode="NoResize"
+        Left="0"
+        Top="0">
+
+    <Window.Resources>
+        <!-- Flat Dark Bento Card -->
+        <Style x:Key="BentoCard" TargetType="Border">
+            <Setter Property="Background" Value="#09090B"/>
+            <Setter Property="BorderBrush" Value="#1F1F23"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="18"/>
+            <Setter Property="Padding" Value="18"/>
+            <Setter Property="Margin" Value="6"/>
+        </Style>
+
+        <!-- Flat Input Box with Placeholder Support (via Tag) -->
+        <Style x:Key="FlatInput" TargetType="TextBox">
+            <Setter Property="Background" Value="#0F0F11"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="CaretBrush" Value="#FAFAFA"/>
+            <Setter Property="BorderBrush" Value="#27272A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="9,6"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="InputBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10">
+                            <Grid>
+                                <ScrollViewer x:Name="PART_ContentHost"
+                                              Margin="{TemplateBinding Padding}"
+                                              VerticalAlignment="Center"/>
+                                <TextBlock x:Name="PlaceholderText"
+                                           Text="{TemplateBinding Tag}"
+                                           Foreground="#52525B"
+                                           FontSize="{TemplateBinding FontSize}"
+                                           Margin="{TemplateBinding Padding}"
+                                           Padding="2,0,0,0"
+                                           VerticalAlignment="Center"
+                                           IsHitTestVisible="False"
+                                           Visibility="Collapsed"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="Text" Value="">
+                                <Setter TargetName="PlaceholderText" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="InputBorder" Property="BorderBrush" Value="#52525B"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Crisp Pinpoint Dotted Background (Neutral Dark Grey) -->
+        <DrawingBrush x:Key="ChartDottedBrush"
+                      TileMode="Tile"
+                      Viewport="0,0,22,22" ViewportUnits="Absolute"
+                      Viewbox="0,0,22,22" ViewboxUnits="Absolute">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="#000000">
+                        <GeometryDrawing.Geometry>
+                            <RectangleGeometry Rect="0,0,22,22"/>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#27272A">
+                        <GeometryDrawing.Geometry>
+                            <EllipseGeometry Center="11,11" RadiusX="1" RadiusY="1"/>
+                        </GeometryDrawing.Geometry>
+                    </GeometryDrawing>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+
+        <!-- Action Button (white primary / dark ghost variants below) -->
+        <Style x:Key="AccentBtn" TargetType="Button">
+            <Setter Property="Background" Value="#18181B"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="BorderBrush" Value="#27272A"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.82"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.65"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= ROUNDED DARK COMBOBOX ================= -->
+        <Style x:Key="DarkComboBox" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Background" Value="#111113"/>
+            <Setter Property="BorderBrush" Value="#27272A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <!-- Main Rounded Box + Chevron Toggle -->
+                            <ToggleButton x:Name="ToggleButton"
+                                          Focusable="False"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          ClickMode="Press">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="BoxBorder"
+                                                Background="#111113"
+                                                BorderBrush="#27272A"
+                                                BorderThickness="1"
+                                                CornerRadius="10"
+                                                Padding="10,6">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="16"/>
+                                                </Grid.ColumnDefinitions>
+                                                <!-- Dropdown Arrow -->
+                                                <Path Grid.Column="1" Data="M 0 0 L 4 4 L 8 0 Z"
+                                                      Fill="#A1A1AA" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="BoxBorder" Property="BorderBrush" Value="#52525B"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+
+                            <!-- Selected Item Text -->
+                            <ContentPresenter x:Name="ContentSite"
+                                              IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              Margin="11,6,26,6"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Left"/>
+
+                            <!-- Dark Rounded Dropdown Menu -->
+                            <Popup x:Name="Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Fade">
+                                <Border Background="#09090B"
+                                        BorderBrush="#27272A"
+                                        BorderThickness="1"
+                                        CornerRadius="10"
+                                        Margin="0,4,0,0"
+                                        Padding="4"
+                                        MinWidth="{TemplateBinding ActualWidth}">
+                                    <ScrollViewer MaxHeight="200">
+                                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Dropdown Option Item Style -->
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="ItemBorder" Background="Transparent" CornerRadius="7" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#18181B"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ItemBorder" Property="Background" Value="#27272A"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= BORDERED DARK CHECKBOX ================= -->
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#E4E4E7"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border x:Name="CheckBoxBorder"
+                                    Width="18" Height="18"
+                                    Background="Transparent"
+                                    BorderBrush="#52525B"
+                                    BorderThickness="1.8"
+                                    CornerRadius="5"
+                                    VerticalAlignment="Center">
+                                <Path x:Name="CheckMark"
+                                      Data="M 2 6 L 5 9 L 11 2"
+                                      Stroke="#09090B"
+                                      StrokeThickness="2"
+                                      StrokeStartLineCap="Round"
+                                      StrokeEndLineCap="Round"
+                                      HorizontalAlignment="Center"
+                                      VerticalAlignment="Center"
+                                      Visibility="Collapsed"/>
+                            </Border>
+                            <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"
+                                              Visibility="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={x:Null}}"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CheckBoxBorder" Property="BorderBrush" Value="#A1A1AA"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="CheckBoxBorder" Property="Background" Value="#FAFAFA"/>
+                                <Setter TargetName="CheckBoxBorder" Property="BorderBrush" Value="#FAFAFA"/>
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- ================= CLEAN ICON DELETE BUTTON ================= -->
+        <Style x:Key="IconDeleteBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#52525B"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBg"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBg" Property="Background" Value="#33FB7185"/>
+                                <Setter Property="Foreground" Value="#FB7185"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- ================= MUSIC SEEKBAR SLIDER ================= -->
+        <Style x:Key="MusicSlider" TargetType="Slider">
+            <Setter Property="IsMoveToPointEnabled" Value="True"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid VerticalAlignment="Center" Height="16">
+                            <Track x:Name="PART_Track">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="Slider.DecreaseLarge">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="3.5" Background="#FAFAFA" CornerRadius="2"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Height="3.5" Background="#27272A" CornerRadius="2"/>
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.IncreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Width="11" Height="11">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Ellipse Fill="#FAFAFA"/>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Compact Music Control Icon Button -->
+        <Style x:Key="MusicIconBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#A1A1AA"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}" CornerRadius="14">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#25FFFFFF"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- ================= SLIM DARK SCROLLBAR (GLOBAL) ================= -->
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="6"/>
+            <Setter Property="MinWidth" Value="6"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent" Margin="2,0,0,0">
+                            <Track x:Name="PART_Track" IsDirectionReversed="True">
+                                <Track.Thumb>
+                                    <Thumb Cursor="Hand">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="ThumbBar"
+                                                        Background="#27272A"
+                                                        CornerRadius="3"/>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="ThumbBar" Property="Background" Value="#71717A"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Setter TargetName="ThumbBar" Property="Background" Value="#A1A1AA"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ================= SHARED DASHBOARD STYLES ================= -->
+        <Style x:Key="PrimaryBtn" TargetType="Button" BasedOn="{StaticResource AccentBtn}">
+            <Setter Property="Background" Value="#FAFAFA"/>
+            <Setter Property="Foreground" Value="#09090B"/>
+        </Style>
+
+        <Style x:Key="GhostBtn" TargetType="Button" BasedOn="{StaticResource AccentBtn}">
+            <Setter Property="Background" Value="#111113"/>
+            <Setter Property="Foreground" Value="#E4E4E7"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="#27272A"/>
+            <Setter Property="FontWeight" Value="Medium"/>
+        </Style>
+
+        <Style x:Key="CardTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#FAFAFA"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="MutedText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Foreground" Value="#71717A"/>
+        </Style>
+
+        <Style x:Key="StatChip" TargetType="Border">
+            <Setter Property="Background" Value="#09090B"/>
+            <Setter Property="BorderBrush" Value="#1F1F23"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="11,6"/>
+            <Setter Property="Margin" Value="0,0,8,0"/>
+        </Style>
+
+        <Style x:Key="Badge" TargetType="Border">
+            <Setter Property="Background" Value="#0C0C0E"/>
+            <Setter Property="BorderBrush" Value="#27272A"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="8,2.5"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+        </Style>
+
+        <Style x:Key="KpiLabel" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Foreground" Value="#A1A1AA"/>
+        </Style>
+
+        <Style x:Key="KpiValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="30"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#FAFAFA"/>
+        </Style>
+
+        <Style x:Key="FlatProgress" TargetType="ProgressBar">
+            <Setter Property="Height" Value="5"/>
+            <Setter Property="Foreground" Value="#FAFAFA"/>
+            <Setter Property="Background" Value="#27272A"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border Background="{TemplateBinding Background}" CornerRadius="3"/>
+                            <Border x:Name="PART_Track"/>
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left"
+                                    Background="{TemplateBinding Foreground}" CornerRadius="3"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <!-- ==================== DASHBOARD ROOT ==================== -->
+        <Grid x:Name="DashboardRoot" Margin="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- ==================== HEADER: brand + greeting | live status chips + quick add ==================== -->
+            <DockPanel Grid.Row="0" Margin="8,2,8,10" LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Style="{StaticResource StatChip}" ToolTip="Weather (F5 to refresh)">
+                        <TextBlock x:Name="WeatherChipText" Text="Weather…" FontSize="12" Foreground="#E4E4E7"/>
+                    </Border>
+                    <Border Style="{StaticResource StatChip}" ToolTip="CPU usage">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="CPU" FontSize="11" Foreground="#71717A" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="CpuText" Text="--" FontSize="12" FontWeight="SemiBold" Foreground="#E4E4E7" MinWidth="26"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource StatChip}" ToolTip="Memory usage">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="RAM" FontSize="11" Foreground="#71717A" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="RamText" Text="--" FontSize="12" FontWeight="SemiBold" Foreground="#E4E4E7" MinWidth="26"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource StatChip}" ToolTip="Battery">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="BAT" FontSize="11" Foreground="#71717A" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="BatteryText" Text="--" FontSize="12" FontWeight="SemiBold" Foreground="#E4E4E7" MinWidth="30"/>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource StatChip}" ToolTip="Time since the PC started">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="UP" FontSize="11" Foreground="#71717A" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="UptimeText" Text="--" FontSize="12" FontWeight="SemiBold" Foreground="#E4E4E7" MinWidth="34"/>
+                        </StackPanel>
+                    </Border>
+                    <Button Style="{StaticResource PrimaryBtn}" Padding="14,7" Click="OnQuickAddClick" ToolTip="Add a task (Ctrl+N)">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons" FontSize="12" Margin="0,1,8,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="New task" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock Text="Ctrl+N" FontSize="10.5" Foreground="#71717A" Margin="10,1,0,0" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="20" Height="20" Stroke="#FAFAFA" StrokeThickness="2" Margin="0,0,10,0"/>
+                    <TextBlock Text="Dashboard" FontSize="16" FontWeight="Bold" Foreground="#FAFAFA" VerticalAlignment="Center"/>
+                    <Border Width="1" Height="18" Background="#27272A" Margin="16,0,16,0"/>
+                    <Border Style="{StaticResource Badge}" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock x:Name="GreetingTagText" Text="WELCOME" Foreground="#A1A1AA" FontSize="10.5" FontWeight="SemiBold"/>
+                    </Border>
+                    <TextBlock x:Name="GreetingMainText" Text="Hello!" Foreground="#FAFAFA" FontSize="20"
+                               FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="760"/>
+                </StackPanel>
+            </DockPanel>
+
+            <!-- ==================== KPI OVERVIEW STRIP ==================== -->
+            <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,0">
+                <Border Style="{StaticResource BentoCard}" Padding="18,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <Border Style="{StaticResource Badge}" DockPanel.Dock="Right">
+                                <TextBlock x:Name="KpiTasksBadge" Text="—" FontSize="10.5" FontWeight="SemiBold" Foreground="#E4E4E7"/>
+                            </Border>
+                            <TextBlock Text="Today's tasks" Style="{StaticResource KpiLabel}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock x:Name="KpiTasksValue" Text="0" Style="{StaticResource KpiValue}" Margin="0,6,0,8"/>
+                        <TextBlock x:Name="KpiTasksTitle" Text="" FontSize="13" FontWeight="SemiBold" Foreground="#FAFAFA" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="KpiTasksSub" Text="" FontSize="12" Foreground="#71717A" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource BentoCard}" Padding="18,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <Border Style="{StaticResource Badge}" DockPanel.Dock="Right">
+                                <TextBlock x:Name="KpiMailBadge" Text="—" FontSize="10.5" FontWeight="SemiBold" Foreground="#E4E4E7"/>
+                            </Border>
+                            <TextBlock Text="Unread mail" Style="{StaticResource KpiLabel}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock x:Name="KpiMailValue" Text="0" Style="{StaticResource KpiValue}" Margin="0,6,0,8"/>
+                        <TextBlock x:Name="KpiMailTitle" Text="" FontSize="13" FontWeight="SemiBold" Foreground="#FAFAFA" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="KpiMailSub" Text="" FontSize="12" Foreground="#71717A" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource BentoCard}" Padding="18,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <Border Style="{StaticResource Badge}" DockPanel.Dock="Right">
+                                <TextBlock x:Name="KpiProjBadge" Text="—" FontSize="10.5" FontWeight="SemiBold" Foreground="#E4E4E7"/>
+                            </Border>
+                            <TextBlock Text="Project progress" Style="{StaticResource KpiLabel}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock x:Name="KpiProjValue" Text="0" Style="{StaticResource KpiValue}" Margin="0,6,0,8"/>
+                        <TextBlock x:Name="KpiProjTitle" Text="" FontSize="13" FontWeight="SemiBold" Foreground="#FAFAFA" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="KpiProjSub" Text="" FontSize="12" Foreground="#71717A" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource BentoCard}" Padding="18,14">
+                    <StackPanel>
+                        <DockPanel>
+                            <Border Style="{StaticResource Badge}" DockPanel.Dock="Right">
+                                <TextBlock x:Name="KpiCashBadge" Text="—" FontSize="10.5" FontWeight="SemiBold" Foreground="#E4E4E7"/>
+                            </Border>
+                            <TextBlock Text="Cash flow" Style="{StaticResource KpiLabel}" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <TextBlock x:Name="KpiCashValue" Text="0" Style="{StaticResource KpiValue}" Margin="0,6,0,8"/>
+                        <TextBlock x:Name="KpiCashTitle" Text="" FontSize="13" FontWeight="SemiBold" Foreground="#FAFAFA" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="KpiCashSub" Text="" FontSize="12" Foreground="#71717A" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <!-- ==================== MAIN 3-COLUMN CONTENT ==================== -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.15*"/>
+                    <ColumnDefinition Width="2.1*"/>
+                    <ColumnDefinition Width="1.15*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- ==================== LEFT COLUMN: TASKS + FINANCE ==================== -->
+                <Grid Grid.Column="0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="1.7*"/>
+                        <RowDefinition Height="1*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- TASKS -->
+                    <Border Grid.Row="0" Style="{StaticResource BentoCard}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                                <Button x:Name="CategoryFilterBtn" Content="Filter: All" DockPanel.Dock="Right"
+                                        HorizontalAlignment="Right" Style="{StaticResource GhostBtn}"
+                                        FontSize="11" Padding="10,4" Click="OnCategoryFilterClick"/>
+                                <TextBlock Text="Tasks" Style="{StaticResource CardTitle}"/>
+                                <Border Style="{StaticResource Badge}" Margin="10,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                    <TextBlock x:Name="TodoProgressText" Text="0/0 done" FontSize="10.5" Foreground="#A1A1AA"/>
+                                </Border>
+                            </DockPanel>
+
+<!-- Date Picker + Category Selector -->
+                    <!-- Date Selector Pill + Category Selector -->
+                    <Grid Grid.Row="1" Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.25*"/>
+                            <ColumnDefinition Width="1*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Custom Rounded Dark Date Pill -->
+                        <Border Grid.Column="0" Background="#111113" BorderBrush="#27272A" BorderThickness="1"
+                                CornerRadius="10" Margin="0,0,4,0" Padding="4,2">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- Previous Day Button -->
+                                <Button Grid.Column="0" Content="‹" Background="Transparent" Foreground="#A1A1AA"
+                                        BorderThickness="0" FontSize="15" FontWeight="Bold" Cursor="Hand"
+                                        Padding="6,0" Click="OnPrevDayClick"/>
+
+                                <!-- Current Date Display (Click to open Calendar Popup) -->
+                                <ToggleButton x:Name="DatePopupToggle" Grid.Column="1" Background="Transparent"
+                                              BorderThickness="0" Cursor="Hand" HorizontalContentAlignment="Center">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border Background="Transparent">
+                                                <TextBlock x:Name="SelectedDateLabel" Text="05 Dec 2026"
+                                                           Foreground="White" FontSize="12.5" FontWeight="SemiBold"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+
+                                <!-- Next Day Button -->
+                                <Button Grid.Column="2" Content="›" Background="Transparent" Foreground="#A1A1AA"
+                                        BorderThickness="0" FontSize="15" FontWeight="Bold" Cursor="Hand"
+                                        Padding="6,0" Click="OnNextDayClick"/>
+
+                                <!-- Pure Custom Dark Rounded Calendar Popup -->
+                                <Popup IsOpen="{Binding IsChecked, ElementName=DatePopupToggle, Mode=TwoWay}"
+                                       Placement="Bottom" StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade">
+                                    <Border Background="#09090B" BorderBrush="#27272A" BorderThickness="1"
+                                            CornerRadius="16" Padding="14" Margin="0,6,0,0" Width="280">
+                                        <StackPanel>
+                                            <!-- Month Navigation Header -->
+                                            <Grid Margin="0,0,0,10">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Button Grid.Column="0" Content="◀" Background="#111113" Foreground="White"
+                                                        BorderThickness="0" Padding="8,4" Cursor="Hand" Click="OnPrevMonthClick"/>
+                                                <TextBlock x:Name="CalendarMonthLabel" Grid.Column="1" Text="December 2026"
+                                                           Foreground="White" FontWeight="Bold" FontSize="14"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                <Button Grid.Column="2" Content="▶" Background="#111113" Foreground="White"
+                                                        BorderThickness="0" Padding="8,4" Cursor="Hand" Click="OnNextMonthClick"/>
+                                            </Grid>
+
+                                            <!-- Weekday Headers -->
+                                            <UniformGrid Columns="7" Margin="0,0,0,6">
+                                                <TextBlock Text="S" Foreground="#71717A" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="M" Foreground="#71717A" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="T" Foreground="#71717A" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="W" Foreground="#71717A" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="T" Foreground="#71717A" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="F" Foreground="#71717A" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="S" Foreground="#71717A" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                            </UniformGrid>
+
+                                            <!-- Dynamic Day Grid -->
+                                            <UniformGrid x:Name="CalendarDaysGrid" Columns="7"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                        </Border>
+
+                        <!-- Category Selector -->
+                        <ComboBox x:Name="TodoCategoryBox" Grid.Column="1" Margin="4,0,0,0"
+                                  Style="{StaticResource DarkComboBox}"
+                                  SelectedIndex="0">
+                            <ComboBoxItem Content="Work"/>
+                            <ComboBoxItem Content="Personal"/>
+                            <ComboBoxItem Content="Study"/>
+                            <ComboBoxItem Content="Urgent"/>
+                        </ComboBox>
+                    </Grid>
+
+
+                            <!-- Add Task Input -->
+                            <Grid Grid.Row="2" Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="TodoInput" Style="{StaticResource FlatInput}" Margin="0,0,6,0"
+                                         Tag="Add a task and press Enter" KeyDown="OnTodoInputKeyDown"/>
+                                <Button Grid.Column="1" Style="{StaticResource PrimaryBtn}" Width="38" Padding="0"
+                                        ToolTip="Add task" Click="OnAddTodoClick">
+                                    <Path Data="M 12 5 L 12 19 M 5 12 L 19 12" Stroke="#09090B" StrokeThickness="2.2"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="14" Height="14" Stretch="Uniform"/>
+                                </Button>
+                            </Grid>
+
+                            <!-- Empty state (shown when the selected day has no tasks) -->
+                            <TextBlock Grid.Row="3" Text="Nothing planned for this day.&#10;Type above and press Enter."
+                                       TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="#52525B" FontSize="12.5" LineHeight="19">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Items.Count, ElementName=TodoListControl}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" Margin="0,2,0,0">
+                                <ItemsControl x:Name="TodoListControl">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#0C0C0E" BorderBrush="#1F1F23" BorderThickness="1"
+                                                    CornerRadius="12" Padding="12,10" Margin="0,0,0,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <CheckBox IsChecked="{Binding IsCompleted, Mode=TwoWay}"
+                                                              Click="OnTodoCheckChanged"
+                                                              VerticalAlignment="Center" Margin="0,0,10,0"/>
+
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding Title}" FontSize="13.5" LineHeight="19" TextWrapping="Wrap">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="#FAFAFA"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsCompleted}" Value="True">
+                                                                            <Setter Property="Foreground" Value="#71717A"/>
+                                                                            <Setter Property="TextDecorations" Value="Strikethrough"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                                            <Border Background="{Binding CategoryColor}" CornerRadius="7"
+                                                                    Padding="8,2" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Category}" Foreground="#F4F4F5"
+                                                                           FontSize="10.5" FontWeight="SemiBold"/>
+                                                            </Border>
+                                                            <TextBlock Text="{Binding CreatedAtLabel}" Foreground="#71717A"
+                                                                       FontSize="11" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                                        </StackPanel>
+                                                    </StackPanel>
+
+                                                    <Button Grid.Column="2" Content="✕" Style="{StaticResource IconDeleteBtn}"
+                                                            VerticalAlignment="Center" Tag="{Binding}" Click="OnDeleteTodoClick"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+
+                    <!-- FINANCE (compact) -->
+                    <Border Grid.Row="1" Style="{StaticResource BentoCard}" Padding="16">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                                <Button Content="&#xE740;" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                        Style="{StaticResource MusicIconBtn}" Background="#111113" Foreground="#E4E4E7"
+                                        Width="28" Height="28" FontSize="12" ToolTip="Open Finance &amp; Investment Hub"
+                                        Click="OnExpandFinanceClick"/>
+                                <TextBlock Text="Finance" Style="{StaticResource CardTitle}"/>
+                            </DockPanel>
+
+                            <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="CASH FLOW" Foreground="#71717A" FontSize="9.5" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="CompactBalanceText" Text="₹0" Foreground="#FAFAFA" FontSize="17" FontWeight="Bold" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="SPENT" Foreground="#71717A" FontSize="9.5" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="CompactSpentText" Text="₹0" Foreground="#FB7185" FontSize="17" FontWeight="Bold" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <StackPanel>
+                                    <TextBlock Text="INVESTED" Foreground="#71717A" FontSize="9.5" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="CompactInvestedText" Text="₹0" Foreground="#4ADE80" FontSize="17" FontWeight="Bold" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </UniformGrid>
+
+                            <StackPanel Grid.Row="2" Margin="0,0,0,12">
+                                <DockPanel Margin="0,0,0,5">
+                                    <TextBlock Text="MONEY FLOW" Foreground="#71717A" FontSize="9.5" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="CompactFlowHint" Text="Click ⤢ to manage" Foreground="#71717A"
+                                               FontSize="10" HorizontalAlignment="Right"/>
+                                </DockPanel>
+                                <Border Background="#111113" CornerRadius="4" Height="7" ClipToBounds="True">
+                                    <Grid x:Name="CompactFlowBar">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition x:Name="FlowSpentCol" Width="1*"/>
+                                            <ColumnDefinition x:Name="FlowInvestedCol" Width="1*"/>
+                                            <ColumnDefinition x:Name="FlowCashCol" Width="1*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Background="#F43F5E"/>
+                                        <Border Grid.Column="1" Background="#10B981"/>
+                                        <Border Grid.Column="2" Background="#52525B"/>
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Grid.Row="3">
+                                <TextBlock Text="RECENT" Foreground="#71717A" FontSize="9.5" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <StackPanel x:Name="CompactRecentPanel"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- ==================== MIDDLE COLUMN: CLOCK, WEATHER, GALLERY, FOCUS, LINKS, NOTES ==================== -->
+                <Grid Grid.Column="1">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="1*"/>
+                        <RowDefinition Height="1.15*"/>
+                        <RowDefinition Height="0.9*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.5*"/>
+                        <ColumnDefinition Width="1*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- CLOCK HERO -->
+                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource BentoCard}" Padding="20,14">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <Viewbox Grid.Row="0" Stretch="Uniform" StretchDirection="DownOnly">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                        <TextBlock x:Name="HourMinText" Text="05:48" FontSize="96" FontWeight="Bold" Foreground="#FAFAFA"/>
+                                        <TextBlock x:Name="SecondsText" Text="47" FontSize="34" FontWeight="SemiBold" Foreground="#52525B"
+                                                   VerticalAlignment="Bottom" Margin="8,0,0,18"/>
+                                    </StackPanel>
+                                    <TextBlock x:Name="DateText" Text="Sunday, December 06" FontSize="20" FontWeight="Medium"
+                                               Foreground="#A1A1AA" HorizontalAlignment="Center" Margin="0,-4,0,0"/>
+                                </StackPanel>
+                            </Viewbox>
+
+                            <StackPanel Grid.Row="1" Margin="4,8,4,2">
+                                <TextBlock x:Name="ClockNextTaskText" Text="No tasks planned today" FontSize="12.5"
+                                           Foreground="#A1A1AA" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,0,10"/>
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock Text="DAY PROGRESS" Foreground="#71717A" FontSize="10" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="DayProgressText" Text="0% elapsed" Foreground="#A1A1AA" FontSize="11"
+                                               FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                </DockPanel>
+                                <ProgressBar x:Name="DayProgressBar" Style="{StaticResource FlatProgress}" Minimum="0" Maximum="100" Value="0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- WEATHER -->
+                    <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource BentoCard}" Padding="18,14">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0">
+                                <TextBlock x:Name="WeatherPlaceText" Text="" DockPanel.Dock="Right" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                                <TextBlock Text="Weather" Style="{StaticResource CardTitle}"/>
+                            </DockPanel>
+
+                            <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="0,4">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="WeatherIconText" Text="☁" FontSize="38" Foreground="#E4E4E7" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="WeatherTempText" Text="--°" FontSize="32" FontWeight="Bold" Foreground="#FAFAFA"/>
+                                        <TextBlock x:Name="WeatherCondText" Text="Loading…" FontSize="12.5" Foreground="#A1A1AA"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock x:Name="WeatherDetailText" Text="" Style="{StaticResource MutedText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                            </StackPanel>
+
+                            <UniformGrid x:Name="WeatherForecastGrid" Grid.Row="2" Columns="3"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- GALLERY / SLIDESHOW -->
+                    <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource BentoCard}" Padding="0">
+                        <Grid>
+                            <Border CornerRadius="17">
+                                <Border.Background>
+                                    <ImageBrush x:Name="SlideshowBrush" Stretch="UniformToFill" AlignmentX="Center" AlignmentY="Center"/>
+                                </Border.Background>
+
+                                <Border x:Name="SlideshowEmptyText" Margin="0">
+                                    <Grid>
+                                        <Rectangle RadiusX="14" RadiusY="14" Stroke="#27272A" StrokeThickness="1.5"
+                                                   StrokeDashArray="4 4" Margin="18"/>
+                                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                            <Path Data="M4,5 H20 A2,2 0 0 1 22,7 V17 A2,2 0 0 1 20,19 H4 A2,2 0 0 1 2,17 V7 A2,2 0 0 1 4,5 Z M2,15 L7,10 L12,15 L16,11 L22,17"
+                                                  Stroke="#52525B" StrokeThickness="1.6" Width="30" Height="30" Stretch="Uniform"
+                                                  HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                                            <TextBlock Text="Your gallery is empty" Foreground="#E4E4E7" FontSize="13.5" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                            <TextBlock Text="Add photos to start a slideshow" Foreground="#71717A" FontSize="11.5" HorizontalAlignment="Center" Margin="0,3,0,12"/>
+                                            <Button Content="Add photos" Style="{StaticResource GhostBtn}" FontSize="11.5" Padding="14,6"
+                                                    HorizontalAlignment="Center" Click="OnAddSlideshowImageClick"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </Border>
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12">
+                                <Button Style="{StaticResource AccentBtn}" Background="#CC000000" Width="30" Height="30" Padding="0"
+                                        ToolTip="Add images to slideshow" Click="OnAddSlideshowImageClick">
+                                    <Path Data="M 12 5 L 12 19 M 5 12 L 19 12" Stroke="White" StrokeThickness="2"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="13" Height="13" Stretch="Uniform"/>
+                                </Button>
+                                <Button Style="{StaticResource AccentBtn}" Background="#CC000000" Width="30" Height="30" Padding="0"
+                                        Margin="6,0,0,0" ToolTip="Remove current image" Click="OnRemoveSlideshowImageClick">
+                                    <Path Data="M 5 7 H 19 M 9 7 V 5 H 15 V 7 M 7 7 L 8 19 H 16 L 17 7" Stroke="#FB7185" StrokeThickness="1.8"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="13" Height="13" Stretch="Uniform"/>
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- FOCUS TIMER -->
+                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource BentoCard}" Padding="18,14">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0">
+                                <TextBlock x:Name="FocusSessionsText" DockPanel.Dock="Right" Text="○ ○ ○ ○   0 today"
+                                           FontSize="11" Foreground="#A1A1AA" VerticalAlignment="Center"/>
+                                <TextBlock Text="Focus" Style="{StaticResource CardTitle}"/>
+                            </DockPanel>
+
+                            <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock x:Name="FocusTimeText" Text="25:00" FontSize="46" FontWeight="Bold" Foreground="#FAFAFA" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="FocusModeText" Text="Focus session" FontSize="12.5" Foreground="#A1A1AA" HorizontalAlignment="Center"/>
+                            </StackPanel>
+
+                            <ProgressBar x:Name="FocusProgressBar" Grid.Row="2" Style="{StaticResource FlatProgress}"
+                                         Minimum="0" Maximum="100" Value="0" Margin="0,4,0,12"/>
+
+                            <Grid Grid.Row="3" Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="FocusStartBtn" Content="Start" Style="{StaticResource PrimaryBtn}"
+                                        Padding="0,7" Margin="0,0,6,0" ToolTip="Start / pause (Ctrl+F)" Click="OnFocusToggleClick"/>
+                                <Button Grid.Column="1" Content="Reset" Style="{StaticResource GhostBtn}" Padding="14,7"
+                                        Click="OnFocusResetClick"/>
+                            </Grid>
+
+                            <UniformGrid Grid.Row="4" Columns="3">
+                                <Button x:Name="FocusModeBtnFocus" Content="Focus" Tag="Focus" Style="{StaticResource GhostBtn}"
+                                        FontSize="11" Padding="4,5" Margin="0,0,4,0" Click="OnFocusModeClick"/>
+                                <Button x:Name="FocusModeBtnShort" Content="Short break" Tag="Short" Style="{StaticResource GhostBtn}"
+                                        FontSize="11" Padding="4,5" Margin="2,0,2,0" Click="OnFocusModeClick"/>
+                                <Button x:Name="FocusModeBtnLong" Content="Long break" Tag="Long" Style="{StaticResource GhostBtn}"
+                                        FontSize="11" Padding="4,5" Margin="4,0,0,0" Click="OnFocusModeClick"/>
+                            </UniformGrid>
+                        </Grid>
+                    </Border>
+
+                    <!-- QUICK LINKS -->
+                    <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource BentoCard}" Padding="16">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                                <Button x:Name="AddShortcutToggleBtn" Content="&#xE710;" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                        Style="{StaticResource MusicIconBtn}" Background="#111113" Foreground="#E4E4E7"
+                                        Width="26" Height="26" FontSize="11" ToolTip="Add web shortcut" Click="OnToggleAddShortcutClick"/>
+                                <TextBlock Text="Quick links" Style="{StaticResource CardTitle}"/>
+                            </DockPanel>
+
+                            <StackPanel x:Name="AddShortcutPanel" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center">
+                                <TextBox x:Name="ShortcutNameInput" Style="{StaticResource FlatInput}" FontSize="11.5" Padding="7,5"
+                                         Margin="0,0,0,6" Tag="Name (e.g. GitHub)"/>
+                                <TextBox x:Name="ShortcutUrlInput" Style="{StaticResource FlatInput}" FontSize="11.5" Padding="7,5"
+                                         Margin="0,0,0,8" Tag="URL (e.g. github.com)" KeyDown="OnShortcutUrlKeyDown"/>
+                                <Button Content="Save link" Style="{StaticResource PrimaryBtn}" FontSize="11.5" Padding="8,5"
+                                        Click="OnAddShortcutClick"/>
+                            </StackPanel>
+
+                            <TextBlock x:Name="ShortcutEmptyText" Grid.Row="1" Text="No links yet.&#10;Click + to pin your favourite sites."
+                                       TextAlignment="Center" Foreground="#52525B" FontSize="12.5" LineHeight="19"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                            <ScrollViewer x:Name="ShortcutScrollViewer" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl x:Name="ShortcutListControl">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <WrapPanel/>
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid x:Name="TileRoot" Width="104" Height="78" Margin="0,0,10,10" Background="Transparent">
+                                                <Button Tag="{Binding Url}" Click="OnOpenShortcutClick" Cursor="Hand" ToolTip="{Binding Url}">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="TileBg" Background="#0C0C0E" BorderBrush="#1F1F23"
+                                                                    BorderThickness="1" CornerRadius="12">
+                                                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                                    <Image Source="{Binding FaviconUrl}" Width="26" Height="26" HorizontalAlignment="Center"/>
+                                                                    <TextBlock Text="{Binding Name}" Foreground="#E4E4E7" FontSize="11.5"
+                                                                               FontWeight="Medium" TextTrimming="CharacterEllipsis"
+                                                                               MaxWidth="88" Margin="0,8,0,0" HorizontalAlignment="Center"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter TargetName="TileBg" Property="Background" Value="#18181B"/>
+                                                                    <Setter TargetName="TileBg" Property="BorderBrush" Value="#3F3F46"/>
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                                <Button x:Name="TileDel" Content="✕" Style="{StaticResource IconDeleteBtn}"
+                                                        Width="20" Height="20" FontSize="9" HorizontalAlignment="Right"
+                                                        VerticalAlignment="Top" Margin="0,4,4,0" Opacity="0"
+                                                        Tag="{Binding}" Click="OnDeleteShortcutClick"/>
+                                            </Grid>
+                                            <DataTemplate.Triggers>
+                                                <Trigger SourceName="TileRoot" Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="TileDel" Property="Opacity" Value="1"/>
+                                                </Trigger>
+                                            </DataTemplate.Triggers>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+
+                    <!-- QUICK NOTES -->
+                    <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource BentoCard}" Padding="16">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                                <TextBlock x:Name="NotesStatusText" DockPanel.Dock="Right" Text="Saved" Style="{StaticResource MutedText}" VerticalAlignment="Center"/>
+                                <TextBlock Text="Notes" Style="{StaticResource CardTitle}"/>
+                            </DockPanel>
+
+                            <TextBlock Grid.Row="1" Text="Jot something down…" Foreground="#52525B" FontSize="13" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Text, ElementName=NotesBox}" Value="">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <TextBox x:Name="NotesBox" Grid.Row="1" AcceptsReturn="True" TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" Background="Transparent" BorderThickness="0"
+                                     Foreground="#E4E4E7" CaretBrush="#FAFAFA" SelectionBrush="#52525B"
+                                     FontSize="13" Padding="0" TextChanged="OnNotesChanged"/>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- ==================== RIGHT COLUMN: PROJECTS, INBOX, MUSIC ==================== -->
+                <Grid Grid.Column="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="1.35*"/>
+                        <RowDefinition Height="1*"/>
+                        <RowDefinition Height="0.85*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- PROJECTS -->
+                    <Border Grid.Row="0" Style="{StaticResource BentoCard}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                                <TextBlock Text="Projects" Style="{StaticResource CardTitle}"/>
+                                <Border Style="{StaticResource Badge}" Margin="10,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                    <TextBlock x:Name="ProjectCountText" Text="0" FontSize="10.5" Foreground="#A1A1AA"/>
+                                </Border>
+                            </DockPanel>
+
+                            <Grid Grid.Row="1" Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="ProjectNameInput" Style="{StaticResource FlatInput}" Margin="0,0,6,0"
+                                         Tag="New project name"/>
+                                <Button Grid.Column="1" Style="{StaticResource PrimaryBtn}" Width="38" Padding="0"
+                                        ToolTip="Add project" Click="OnAddProjectClick">
+                                    <Path Data="M 12 5 L 12 19 M 5 12 L 19 12" Stroke="#09090B" StrokeThickness="2.2"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Width="14" Height="14" Stretch="Uniform"/>
+                                </Button>
+                            </Grid>
+
+                            <TextBlock Grid.Row="2" Text="No projects yet.&#10;Name one above and press +."
+                                       TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="#52525B" FontSize="12.5" LineHeight="19">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Items.Count, ElementName=ProjectListControl}" Value="0">
+                                                <Setter Property="Visibility" Value="Visible"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+
+                            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl x:Name="ProjectListControl">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#0C0C0E" BorderBrush="#1F1F23" BorderThickness="1"
+                                                    CornerRadius="14" Padding="12" Margin="0,0,0,10">
+                                                <StackPanel>
+                                                    <DockPanel Margin="0,0,0,8">
+                                                        <Button Content="✕" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                                                Style="{StaticResource IconDeleteBtn}" Tag="{Binding}" Click="OnDeleteProjectClick"/>
+                                                        <TextBlock Text="{Binding Name}" Foreground="#FAFAFA" FontWeight="SemiBold"
+                                                                   FontSize="13.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    </DockPanel>
+
+                                                    <ProgressBar Style="{StaticResource FlatProgress}" Value="{Binding ProgressPercentage, Mode=OneWay}" Maximum="100"/>
+                                                    <TextBlock Text="{Binding ProgressLabel}" Foreground="#71717A" FontSize="11" Margin="0,5,0,8"/>
+
+                                                    <ItemsControl ItemsSource="{Binding Tasks}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <CheckBox IsChecked="{Binding IsDone, Mode=TwoWay}"
+                                                                          Content="{Binding Title}" Foreground="#E4E4E7" FontSize="12"
+                                                                          Margin="0,3" Click="OnProjectTaskCheckChanged"/>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+
+                                                    <Grid Margin="0,8,0,0">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBox Style="{StaticResource FlatInput}" FontSize="11" Padding="6,4"
+                                                                 Margin="0,0,4,0" Tag="Add a task…"/>
+                                                        <Button Grid.Column="1" Content="Add" Style="{StaticResource GhostBtn}"
+                                                                FontSize="11" Padding="10,4" Tag="{Binding}" Click="OnAddProjectTaskClick"/>
+                                                    </Grid>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+
+                    <!-- INBOX -->
+                    <Border Grid.Row="1" Style="{StaticResource BentoCard}" Padding="14">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                                <Button Content="&#xE72C;" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                        Style="{StaticResource MusicIconBtn}" Background="#111113" Foreground="#E4E4E7"
+                                        Width="26" Height="26" FontSize="11" ToolTip="Refresh Gmail (F5)" Click="OnRefreshMailClick"/>
+                                <TextBlock Text="Inbox" Style="{StaticResource CardTitle}"/>
+                                <Border Style="{StaticResource Badge}" Margin="10,0,0,0" VerticalAlignment="Center" HorizontalAlignment="Left">
+                                    <TextBlock x:Name="UnreadCountText" Text="0" FontSize="10.5" FontWeight="SemiBold" Foreground="#E4E4E7"/>
+                                </Border>
+                            </DockPanel>
+
+                            <TextBlock x:Name="MailStatusText" Grid.Row="1" Text="Connecting to Gmail..."
+                                       Foreground="#71717A" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl x:Name="UnreadMailListControl" Margin="0,0,6,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                                    HorizontalContentAlignment="Stretch" Margin="0,0,0,7"
+                                                    Tag="{Binding DirectUrl}" ToolTip="{Binding SenderEmail}" Click="OnMailItemClick">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="MailRow" Background="#0C0C0E" BorderBrush="#1F1F23"
+                                                                BorderThickness="1" CornerRadius="12" Padding="10,8">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Border Width="30" Height="30" CornerRadius="15" Background="#18181B"
+                                                                        VerticalAlignment="Center" Margin="0,0,10,0">
+                                                                    <TextBlock Text="{Binding Initial}" Foreground="#E4E4E7" FontSize="12.5"
+                                                                               FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                    <DockPanel>
+                                                                        <TextBlock Text="{Binding ReceivedTime}" DockPanel.Dock="Right" Foreground="#71717A"
+                                                                                   FontSize="10.5" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                                                        <TextBlock Text="{Binding Sender}" Foreground="#FAFAFA" FontSize="12.5"
+                                                                                   FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                                    </DockPanel>
+                                                                    <TextBlock Text="{Binding Subject}" Foreground="#A1A1AA" FontSize="11.5"
+                                                                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                                                </StackPanel>
+                                                            </Grid>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="MailRow" Property="Background" Value="#111113"/>
+                                                                <Setter TargetName="MailRow" Property="BorderBrush" Value="#3F3F46"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+
+                    <!-- MUSIC -->
+                    <Border Grid.Row="2" Style="{StaticResource BentoCard}" Padding="16">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.1*"/>
+                                <ColumnDefinition Width="1.15*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <wv2:WebView2 x:Name="MusicWebView" Grid.Column="0" Margin="0,0,16,0" DefaultBackgroundColor="#09090B"/>
+
+                            <Grid Grid.Column="1" Margin="2,0,2,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <DockPanel Grid.Row="0" Margin="0,0,0,8">
+                                    <Button x:Name="AddTrackToggleBtn" Content="&#xE710;" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                            Style="{StaticResource MusicIconBtn}" Background="#111113" Foreground="#E4E4E7"
+                                            Width="26" Height="26" FontSize="11" ToolTip="Add YouTube URL" Click="OnToggleAddTrackClick"/>
+                                    <TextBlock Text="Now playing" Style="{StaticResource CardTitle}"/>
+                                </DockPanel>
+
+                                <StackPanel x:Name="AddTrackPanel" Grid.Row="1" Visibility="Collapsed" VerticalAlignment="Center">
+                                    <TextBox x:Name="YoutubeUrlInput" Style="{StaticResource FlatInput}" FontSize="12" Padding="8,6"
+                                             Tag="Paste YouTube URL or ID" KeyDown="OnYoutubeUrlKeyDown"/>
+                                    <Button Content="Add &amp; play" Style="{StaticResource PrimaryBtn}" FontSize="11.5" Padding="10,6"
+                                            Margin="0,8,0,0" Click="OnAddYoutubeTrackClick"/>
+                                </StackPanel>
+
+                                <StackPanel x:Name="TrackInfoPanel" Grid.Row="1" VerticalAlignment="Center" Margin="0,0,0,6">
+                                    <TextBlock x:Name="TrackTitleText" Text="No Track Loaded" Foreground="#FAFAFA" FontSize="15"
+                                               FontWeight="Bold" TextWrapping="Wrap" MaxHeight="40" LineHeight="20" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="TrackArtistText" Text="Click + to add a YouTube URL" Foreground="#71717A"
+                                               FontSize="12" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="2" Margin="0,2,0,8">
+                                    <Slider x:Name="MusicSeekSlider" Style="{StaticResource MusicSlider}" Minimum="0" Maximum="100" Value="0"
+                                            PreviewMouseDown="OnSeekStart" PreviewMouseUp="OnSeekEnd"/>
+                                    <DockPanel Margin="2,2,2,0">
+                                        <TextBlock x:Name="CurrentTimeText" Text="0:00" Foreground="#71717A" FontSize="10.5"/>
+                                        <TextBlock x:Name="TotalTimeText" Text="0:00" Foreground="#71717A" FontSize="10.5" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                </StackPanel>
+
+                                <UniformGrid Grid.Row="3" Columns="5" VerticalAlignment="Center">
+                                    <Button x:Name="ShuffleBtn" Content="&#xE8B1;" Style="{StaticResource MusicIconBtn}"
+                                            HorizontalAlignment="Left" ToolTip="Shuffle" Click="OnShuffleClick"/>
+                                    <Button Content="&#xE892;" Style="{StaticResource MusicIconBtn}"
+                                            HorizontalAlignment="Center" ToolTip="Previous" Click="OnPrevTrackClick"/>
+                                    <Button x:Name="PlayPauseBtn" Content="&#xE768;" Style="{StaticResource PrimaryBtn}"
+                                            Width="38" Height="38" Padding="0" FontFamily="Segoe Fluent Icons" FontSize="15"
+                                            HorizontalAlignment="Center" ToolTip="Play / Pause" Click="OnPlayPauseClick"/>
+                                    <Button Content="&#xE893;" Style="{StaticResource MusicIconBtn}"
+                                            HorizontalAlignment="Center" ToolTip="Next" Click="OnNextTrackClick"/>
+                                    <Button x:Name="RepeatBtn" Content="&#xE8EE;" Style="{StaticResource MusicIconBtn}"
+                                            HorizontalAlignment="Right" ToolTip="Repeat" Click="OnRepeatClick"/>
+                                </UniformGrid>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!-- ==================== EXPANDED SLOT 4 OVERLAY: OBSIDIAN FINANCE HUB ==================== -->
+        <Grid x:Name="FinanceOverlay" Background="#F2000000" Visibility="Collapsed" Panel.ZIndex="99">
+            <Border Background="#09090B" BorderBrush="#27272A" BorderThickness="1"
+                    CornerRadius="24" Margin="26,18,26,18" Padding="22">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Overlay Header -->
+                    <DockPanel Grid.Row="0" Margin="0,0,0,18">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Background="#122B22" BorderBrush="#1F4D3D" BorderThickness="1" CornerRadius="8" Padding="10,4" Margin="0,0,12,0">
+                                <TextBlock Text="FINANCE HUB" Foreground="#4ADE80" FontSize="11" FontWeight="Bold"/>
+                            </Border>
+                            <TextBlock Text="Expense Tracker, Money Flow &amp; Investment Planner"
+                                       Foreground="#A1A1AA" FontSize="13" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <Button Content="✕" DockPanel.Dock="Right" HorizontalAlignment="Right"
+                                Style="{StaticResource IconDeleteBtn}" Background="#111113"
+                                Width="34" Height="34" FontSize="13" ToolTip="Collapse"
+                                Click="OnCloseFinanceClick"/>
+                    </DockPanel>
+
+                    <!-- 3-Column Obsidian Finance Workspace -->
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.15*"/>
+                            <ColumnDefinition Width="1.2*"/>
+                            <ColumnDefinition Width="1.05*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- COL 1: EXPENSE & INCOME TRACKER -->
+                        <Border Grid.Column="0" Background="#0C0C0E" BorderBrush="#27272A" BorderThickness="1"
+                                CornerRadius="18" Padding="16" Margin="0,0,12,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Header + Sort + Cancel Edit -->
+                                <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                                    <TextBlock x:Name="TxnFormHeader" Text="EXPENSES &amp; INCOME" Foreground="#A1A1AA"
+                                               FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                                        <Button x:Name="TxnCancelEditBtn" Content="Cancel" Visibility="Collapsed"
+                                                Style="{StaticResource AccentBtn}" Background="#3D1C22"
+                                                FontSize="10" Padding="8,3" Margin="0,0,6,0" Click="OnCancelEditTxnClick"/>
+                                        <Button x:Name="TxnSortBtn" Content="Sort: Newest"
+                                                Style="{StaticResource AccentBtn}" Background="#18181B"
+                                                Foreground="#D4D4D8" FontSize="10" Padding="9,4" Click="OnSortTxnClick"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <!-- Row 1: Type + Category + Add/Delete Category -->
+                                <Grid Grid.Row="1" Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="0.85*"/>
+                                        <ColumnDefinition Width="1.15*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="TxnTypeBox" Grid.Column="0" Style="{StaticResource DarkComboBox}" SelectedIndex="0" Margin="0,0,6,0">
+                                        <ComboBoxItem Content="Expense"/>
+                                        <ComboBoxItem Content="Income"/>
+                                    </ComboBox>
+                                    <ComboBox x:Name="TxnCategoryBox" Grid.Column="1" Style="{StaticResource DarkComboBox}" Margin="0,0,6,0"/>
+                                    <Button Grid.Column="2" Content="+" Style="{StaticResource AccentBtn}"
+                                            Background="#18181B" Foreground="#4ADE80" Width="30" Padding="0" Margin="0,0,4,0"
+                                            ToolTip="Add new category" Click="OnToggleAddCategoryClick"/>
+                                    <Button Grid.Column="3" Content="&#xE74D;" FontFamily="Segoe Fluent Icons" Style="{StaticResource AccentBtn}"
+                                            Background="#18181B" Foreground="#FB7185" Width="30" Padding="0" FontSize="12"
+                                            ToolTip="Delete selected category" Click="OnDeleteCategoryClick"/>
+                                </Grid>
+
+                                <!-- Collapsible Add Category Bar -->
+                                <Grid x:Name="AddCategoryPanel" Grid.Row="2" Visibility="Collapsed" Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="NewCategoryInput" Grid.Column="0" Style="{StaticResource FlatInput}"
+                                             Tag="New category name..." Margin="0,0,6,0" KeyDown="OnNewCategoryKeyDown"/>
+                                    <Button Grid.Column="1" Content="Add" Style="{StaticResource AccentBtn}"
+                                            Background="#10B981" FontSize="11" Padding="10,5" Click="OnAddCategoryClick"/>
+                                </Grid>
+
+                                <!-- Row 3: Date + Optional Time -->
+                                <Grid Grid.Row="3" Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1*"/>
+                                        <ColumnDefinition Width="1*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TxnDateInput" Grid.Column="0" Style="{StaticResource FlatInput}"
+                                             Tag="Date (dd-MM-yyyy)" Margin="0,0,4,0"/>
+                                    <TextBox x:Name="TxnTimeInput" Grid.Column="1" Style="{StaticResource FlatInput}"
+                                             Tag="Time (optional, e.g. 08:30 PM)" Margin="4,0,0,0"/>
+                                </Grid>
+
+                                <!-- Row 4: Title + Amount + Save -->
+                                <Grid Grid.Row="4" Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.3*"/>
+                                        <ColumnDefinition Width="0.85*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TxnTitleInput" Grid.Column="0" Style="{StaticResource FlatInput}"
+                                             Tag="Description (e.g. Dinner)" Margin="0,0,6,0"/>
+                                    <TextBox x:Name="TxnAmountInput" Grid.Column="1" Style="{StaticResource FlatInput}"
+                                             Tag="Amount (₹)" Margin="0,0,6,0" KeyDown="OnTxnInputKeyDown"/>
+                                    <Button x:Name="TxnSaveBtn" Grid.Column="2" Content="+" Style="{StaticResource AccentBtn}"
+                                            Background="#10B981" Width="34" Click="OnAddTxnClick"/>
+                                </Grid>
+
+                                <!-- Transaction History with Category Pills -->
+                                <ScrollViewer Grid.Row="5" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl x:Name="TxnListControl" Margin="0,0,4,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="#111113" BorderBrush="#18181B" BorderThickness="1"
+                                                        CornerRadius="12" Padding="11,9" Margin="0,0,0,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0">
+                                                            <TextBlock Text="{Binding Title}" Foreground="White" FontSize="12.5" FontWeight="SemiBold"/>
+                                                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                                                <!-- Category Pill -->
+                                                                <Border Background="{Binding CategoryBg, Mode=OneWay}" CornerRadius="6" Padding="7,2" Margin="0,0,8,0">
+                                                                    <TextBlock Text="{Binding Category, Mode=OneWay}" Foreground="{Binding CategoryFg, Mode=OneWay}"
+                                                                               FontSize="10" FontWeight="SemiBold"/>
+                                                                </Border>
+                                                                <TextBlock Text="{Binding DateLabel, Mode=OneWay}" Foreground="#71717A"
+                                                                           FontSize="10.5" VerticalAlignment="Center"/>
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" Text="{Binding AmountLabel}" Foreground="{Binding AmountColor}"
+                                                                   FontSize="13" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0"/>
+                                                        <Button Grid.Column="2" Content="&#xE70F;" Style="{StaticResource MusicIconBtn}"
+                                                                Width="24" Height="24" FontSize="11" ToolTip="Edit entry"
+                                                                Tag="{Binding}" Click="OnEditTxnClick"/>
+                                                        <Button Grid.Column="3" Content="✕" Style="{StaticResource IconDeleteBtn}"
+                                                                Width="24" Height="24" FontSize="10" Tag="{Binding}" Click="OnDeleteTxnClick"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+
+                        <!-- COL 2: MONEY FLOW VISUALIZER (OBSIDIAN DOTTED CHART) -->
+                        <Border Grid.Column="1" Background="#0C0C0E" BorderBrush="#27272A" BorderThickness="1"
+                                CornerRadius="18" Padding="16" Margin="0,0,12,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Top KPI + Chart Mode Toggle -->
+                                <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock Text="Net Liquid Cash" Foreground="#A1A1AA" FontSize="11.5" FontWeight="Medium"/>
+                                        <TextBlock x:Name="FlowCashText" Text="₹0" Foreground="White" FontSize="26" FontWeight="Bold" Margin="0,1,0,0"/>
+                                    </StackPanel>
+                                    <Button x:Name="ChartModeBtn" Content="View: Daily" DockPanel.Dock="Right"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top"
+                                            Style="{StaticResource AccentBtn}" Background="#111113" Foreground="#D4D4D8"
+                                            FontSize="10.5" Padding="10,5" Click="OnToggleChartModeClick"/>
+                                </DockPanel>
+
+                                <!-- 3 Compact Sub-KPIs -->
+                                <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,12">
+                                    <Border Background="#111113" BorderBrush="#18181B" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="0,0,5,0">
+                                        <StackPanel>
+                                            <TextBlock Text="INCOME" Foreground="#71717A" FontSize="9.5" FontWeight="Bold"/>
+                                            <TextBlock x:Name="FlowIncomeText" Text="₹0" Foreground="#4ADE80" FontSize="14.5" FontWeight="Bold" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="#111113" BorderBrush="#18181B" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="3,0">
+                                        <StackPanel>
+                                            <TextBlock Text="SPENT" Foreground="#71717A" FontSize="9.5" FontWeight="Bold"/>
+                                            <TextBlock x:Name="FlowSpentText" Text="₹0" Foreground="#FB7185" FontSize="14.5" FontWeight="Bold" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="#111113" BorderBrush="#18181B" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="5,0,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="INVESTED" Foreground="#71717A" FontSize="9.5" FontWeight="Bold"/>
+                                            <TextBlock x:Name="FlowInvestedText" Text="₹0" Foreground="#38BDF8" FontSize="14.5" FontWeight="Bold" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+
+                                <!-- Dotted Area Line Chart -->
+                                <Border Grid.Row="2" Background="{StaticResource ChartDottedBrush}" BorderBrush="#18181B" BorderThickness="1"
+                                        CornerRadius="14" Padding="10,10,10,6" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="4,0,0,6">
+                                            <Ellipse Width="7" Height="7" Fill="#4ADE80" Margin="0,0,5,0"/>
+                                            <TextBlock Text="Earnings" Foreground="#A1A1AA" FontSize="10.5" Margin="0,0,12,0"/>
+                                            <Ellipse Width="7" Height="7" Fill="#FB7185" Margin="0,0,5,0"/>
+                                            <TextBlock Text="Expenses" Foreground="#A1A1AA" FontSize="10.5"/>
+                                        </StackPanel>
+
+                                        <Grid Height="175">
+                                            <Canvas x:Name="MoneyFlowChartCanvas" SizeChanged="OnChartCanvasSizeChanged"/>
+                                            <TextBlock x:Name="ChartEmptyText" Text="Add entries to see trend"
+                                                       Foreground="#52525B" FontSize="11.5"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <TextBlock Grid.Row="3" Text="SPENDING BY CATEGORY" Foreground="#A1A1AA"
+                                           FontSize="10.5" FontWeight="Bold" Margin="2,0,0,8"/>
+
+                                <!-- Dynamic Category Spend Bars -->
+                                <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="CategoryBreakdownPanel" Margin="0,0,4,0"/>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+
+                        <!-- COL 3: INVESTMENT PLANNER & PORTFOLIO -->
+                        <Border Grid.Column="2" Background="#0C0C0E" BorderBrush="#27272A" BorderThickness="1"
+                                CornerRadius="18" Padding="16">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <DockPanel Grid.Row="0" Margin="0,0,0,12">
+                                    <TextBlock Text="INVESTMENTS &amp; PLAN" Foreground="#4ADE80" FontSize="11.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="MonthlyPlanTotalText" Text="Plan: ₹0/mo" Foreground="#A1A1AA"
+                                               FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                </DockPanel>
+
+                                <!-- Asset Name + Type -->
+                                <Grid Grid.Row="1" Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.15*"/>
+                                        <ColumnDefinition Width="1*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="InvNameInput" Grid.Column="0" Style="{StaticResource FlatInput}"
+                                             Tag="Asset (e.g. Nifty 50)" Margin="0,0,6,0"/>
+                                    <ComboBox x:Name="InvTypeBox" Grid.Column="1" Style="{StaticResource DarkComboBox}" SelectedIndex="0">
+                                        <ComboBoxItem Content="Mutual Fund"/>
+                                        <ComboBoxItem Content="Stocks"/>
+                                        <ComboBoxItem Content="FD / RD"/>
+                                        <ComboBoxItem Content="Gold"/>
+                                        <ComboBoxItem Content="Emergency Fund"/>
+                                        <ComboBoxItem Content="Other"/>
+                                    </ComboBox>
+                                </Grid>
+
+                                <!-- Current Invested + Monthly Plan + Add -->
+                                <Grid Grid.Row="2" Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="InvAmountInput" Grid.Column="0" Style="{StaticResource FlatInput}"
+                                             Tag="Invested (₹)" Margin="0,0,6,0"/>
+                                    <TextBox x:Name="InvPlanInput" Grid.Column="1" Style="{StaticResource FlatInput}"
+                                             Tag="Monthly SIP (₹)" Margin="0,0,6,0" KeyDown="OnInvInputKeyDown"/>
+                                    <Button Grid.Column="2" Content="+" Style="{StaticResource AccentBtn}"
+                                            Background="#10B981" Width="34" Click="OnAddInvestmentClick"/>
+                                </Grid>
+
+                                <!-- Visual Allocation Bars -->
+                                <StackPanel x:Name="InvestmentAllocationPanel" Grid.Row="3" Margin="0,0,0,10"/>
+
+                                <!-- Investments List -->
+                                <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto">
+                                    <ItemsControl x:Name="InvestmentListControl" Margin="0,0,4,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="#111113" BorderBrush="#18181B" BorderThickness="1"
+                                                        CornerRadius="12" Padding="11,9" Margin="0,0,0,8">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0">
+                                                            <TextBlock Text="{Binding Name}" Foreground="White" FontSize="12.5" FontWeight="SemiBold"/>
+                                                            <TextBlock Foreground="#71717A" FontSize="10.5" Margin="0,3,0,0">
+                                                                <Run Text="{Binding AssetType, Mode=OneWay}"/>
+                                                                <Run Text=" • "/>
+                                                                <Run Text="{Binding PlanLabel, Mode=OneWay}"/>
+                                                            </TextBlock>
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" Text="{Binding AmountLabel}" Foreground="#4ADE80"
+                                                                   FontSize="13" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0"/>
+                                                        <Button Grid.Column="2" Content="✕" Style="{StaticResource IconDeleteBtn}"
+                                                                Width="24" Height="24" FontSize="10" Tag="{Binding}" Click="OnDeleteInvestmentClick"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

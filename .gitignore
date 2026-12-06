@@ -1,0 +1,25 @@
+# Build output
+bin/
+obj/
+Publish/
+.vs/
+*.user
+*.suo
+
+# Personal / secret files - NEVER commit these
+settings.json
+credentials.json
+GmailToken/
+dashboard_data.json
+Slideshow/
+startup.log
+EBWebView/
+*.log
+publish/
+installer-output/
+
+# Installer build outputs
+Installer/obj/
+Installer/bin/
+Installer/payload/
+dist/
